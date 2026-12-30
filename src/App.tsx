@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 236';
+const BUILD_LABEL = 'build 237';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -6472,8 +6472,8 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
   content.signs.forEach(s => { if (!s.value && !unk(s.key)) (inRosc && ['etco2', 'lactate'].includes(s.key) ? missing.vitals2 : missing.vitals).push(s.label); });
   if (!h.allergies) missing.allergies.push('Allergies');
   else if (h.allergies === 'Yes' && !h.allergiesOther.trim()) missing.allergies.push('What they are allergic to');
-  if (!h.background.trim() && !unk('history')) missing.allergies.push('Medical history');
-  if (!h.medications.trim() && !unk('meds')) missing.otherinfo.push('Regular medications');
+  if (!h.background.trim() && !unk('history')) missing.allergies.push('Relevant medical history');
+  if (!h.medications.trim() && !unk('meds')) missing.otherinfo.push('Relevant medications');
   if (!airwayVal) missing.treatment.push('Airway');
   if (!accessDone) missing.treatment.push('Access');
   if (showPhea && !pheaVal) missing.treatment.push('PHEA');
@@ -6911,8 +6911,8 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
       case 'details': return (
         <HandoverPageCard>
           {causeBox}
-          {/* the reason is asked only once a cause is entered, and not when the cause is Unknown (then it isn't read out) */}
-          {h.suspectedCause.trim() && h.suspectedCause.trim().toLowerCase() !== 'unknown' && whyBox}
+          {/* the reason is always shown (so it isn't hidden behind the keyboard while the cause is typed), except when the cause is Unknown (then it isn't read out) */}
+          {h.suspectedCause.trim().toLowerCase() !== 'unknown' && whyBox}
         </HandoverPageCard>
       );
       case 'events': return (
@@ -7107,14 +7107,14 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
         <HandoverPageCard>
           <HandoverChoice label="Allergies?" options={HANDOVER_ALLERGIES} value={h.allergies} onChange={v => onField('allergies', v)} />
           {h.allergies === 'Yes' && text('allergiesOther', 'What are they allergic to?', { state: h.allergiesOther.trim() ? 'done' : 'missing' })}
-          {text('background', 'Medical history', { rows: 2, clearUnknown: 'history', state: (h.background.trim() || unk('history')) ? 'done' : 'missing',
-            footer: <HandoverUnknown label="Medical history" on={unk('history')} onClick={() => { const on = !unk('history'); setUnk('history', on); if (on) onField('background', ''); }} /> })}
+          {text('background', 'Relevant medical history', { rows: 2, clearUnknown: 'history', state: (h.background.trim() || unk('history')) ? 'done' : 'missing',
+            footer: <HandoverUnknown label="Relevant medical history" on={unk('history')} onClick={() => { const on = !unk('history'); setUnk('history', on); if (on) onField('background', ''); }} /> })}
         </HandoverPageCard>
       );
       case 'otherinfo': return (
         <HandoverPageCard>
-          {text('medications', 'Regular medications', { rows: 2, clearUnknown: 'meds', state: (h.medications.trim() || unk('meds')) ? 'done' : 'missing',
-            footer: <HandoverUnknown label="Regular medications" on={unk('meds')} onClick={() => { const on = !unk('meds'); setUnk('meds', on); if (on) onField('medications', ''); }} /> })}
+          {text('medications', 'Relevant medications', { rows: 2, clearUnknown: 'meds', state: (h.medications.trim() || unk('meds')) ? 'done' : 'missing',
+            footer: <HandoverUnknown label="Relevant medications" on={unk('meds')} onClick={() => { const on = !unk('meds'); setUnk('meds', on); if (on) onField('medications', ''); }} /> })}
           {text('otherInfo', 'Other information (optional)', { rows: 4, state: 'none', optional: true, ...(isChildPatient ? { placeholder: "e.g. Patient's father is in the family room / immunisations up to date" } : {}) })}
         </HandoverPageCard>
       );
