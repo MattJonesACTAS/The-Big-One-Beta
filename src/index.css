@@ -1,0 +1,398 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@700&family=Roboto:wght@700&display=swap');
+@import "tailwindcss";
+
+/* Guarantees every printed page - not just the first/last - gets a
+   consistent margin, so the grey backdrop shows at the top and bottom of
+   each page regardless of where content happens to break. */
+@page {
+  margin: 12mm;
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-neutral-100 text-neutral-900 font-sans antialiased select-none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  
+  html {
+    overscroll-behavior-y: none;
+    /* The same black as the status bar at the top. On phones with a navigation bar the page sits
+       above it and this colour shows behind the bar's (white) buttons, so they stay visible. */
+    background-color: #000000;
+  }
+}
+
+@layer components {
+  .btn-base {
+    @apply font-bold rounded-xl transition-all active:scale-95 cursor-pointer;
+  }
+}
+
+@layer utilities {
+  .animate-slide-down {
+    animation: slideDown 0.3s ease-out;
+  }
+  
+  /* Hide number input spinners */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+  
+  @keyframes slideDown {
+    from {
+      transform: translateY(-100%);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+  
+  @media print {
+    /* The @page margin area (and any leftover space below content on the
+       last page) is painted from the root element's background, not from
+       any individual div's - setting it here is what actually makes grey
+       appear at the top/bottom of every page, including past where the
+       card's own content ends. */
+    html, body {
+      background: #e5e5e5 !important;
+    }
+
+    /* The tutorial's layers (the numbered red nodes, the dark backdrop, the popups) are
+       drawn with inline styles, so the class-based rules below don't reach them: without
+       this they print on every page of an exported PDF. */
+    [data-tutorial-ui] {
+      display: none !important;
+    }
+
+    .btn-base, 
+    button, 
+    .fixed, 
+    .absolute.inset-x-0, 
+    .bg-neutral-100,
+    .controls-top,
+    .top-quick-tools,
+    .bottom-main-controls {
+      display: none !important;
+    }
+
+    /* The Previous Cases viewer is itself a full-screen overlay (.fixed),
+       which the generic rule above would otherwise hide entirely - along
+       with the actual content inside it, producing a blank PDF. Restoring
+       display isn't enough on its own though: position:fixed is relative to
+       the viewport, not the page flow, so it also needs to become a normal,
+       in-flow element to paginate correctly across multiple printed pages
+       rather than being clipped to one viewport-sized page. */
+    .previous-case-modal {
+      display: block !important;
+      position: static !important;
+      inset: auto !important;
+    }
+
+    /* The viewer is portalled to <body>, outside #root. While it's open,
+       hide #root entirely so only the saved case prints - not the
+       welcome/catchup screen sitting behind it. */
+    body.viewing-previous-case > #root {
+      display: none !important;
+    }
+
+    body {
+      overflow: visible !important;
+      height: auto !important;
+      padding: 0 !important;
+    }
+
+    /* zoom was removed here: it's a non-standard property, and its known
+       weakness is exactly this scenario - it can cause the browser's page-
+       break calculation to let content overflow past where a page should
+       end, since the pagination engine doesn't reliably account for it.
+       That's what was eating into the bottom margin on every page. Root
+       font-size scales everything using rem-based Tailwind text sizes
+       (the vast majority of the text here) in a way page-break math fully
+       understands, since it's a real, native size change rather than a
+       post-layout visual scale. */
+    html {
+      font-size: 180%;
+    }
+
+    /* The handful of places using an arbitrary pixel value (text-[Npx])
+       instead of a rem-based Tailwind size don't scale with the above, so
+       they need their own explicit bump to the same 1.8x factor. */
+    /* Every distinct arbitrary pixel size actually used across the summary's
+       components (StatRow, TreatmentLog, VitalSignsSection, ArrestSummarySection,
+       PharmaSummarySection) - missing any of these is what caused inconsistent
+       sizing between boxes, since some text scaled via font-size and some didn't. */
+    .text-\[11px\] { font-size: 20px !important; }
+    .text-\[12px\] { font-size: 22px !important; }
+    .text-\[13px\] { font-size: 23px !important; }
+    .text-\[14px\] { font-size: 25px !important; }
+    .text-\[15px\] { font-size: 27px !important; }
+    .text-\[16px\] { font-size: 29px !important; }
+    .text-\[17px\] { font-size: 31px !important; }
+
+    /* @page margin (above) is the standards-correct way to do this, but
+       mobile print/PDF paths don't reliably respect it - this content-level
+       padding is a fallback that's guaranteed to render regardless, since
+       it's just normal box-model padding rather than a paged-media feature.
+       It only reaches the very top/bottom of the whole card, not every
+       in-between page break, which @page would handle if it's supported. */
+    .min-h-screen {
+      min-height: auto !important;
+      padding: 36px !important;
+    }
+
+    /* The header + Case Details + Arrest Summary group (.break-inside-avoid)
+       always has the same bounded shape - a fixed set of rows, never
+       dependent on how much data a case has, unlike Treatment Log. So rather
+       than leaving its total height to emerge from rem-based Tailwind
+       classes interacting with the global 1.8x root font-size above (which
+       is what made the last two attempts overshoot in opposite directions -
+       impossible to predict exactly without live rendering), every font-size
+       and spacing value used inside it is pinned to an explicit pixel number
+       here (base value x1.8, the same visual scale as everything else),
+       scoped narrowly so nothing outside this group is affected. */
+    /* Reduced further after phone-exported PDFs showed a whole row (not
+       just a few px) getting cut - phone print paths apparently impose
+       their own extra margin on top of/regardless of this page's own CSS,
+       leaving less usable height than desktop. Trimmed with real headroom
+       here rather than the bare minimum, so it holds up across both. */
+    .break-inside-avoid > :not(:last-child),
+    .break-inside-avoid .space-y-6 > :not(:last-child) {
+      margin-block-end: 32px !important;
+    }
+    .break-inside-avoid .text-xs { font-size: 22px !important; }
+    .break-inside-avoid .text-4xl { font-size: 65px !important; }
+    .break-inside-avoid .text-sm { font-size: 25px !important; }
+    .break-inside-avoid .gap-3 { gap: 22px !important; }
+    .break-inside-avoid .gap-4 { gap: 29px !important; }
+    .break-inside-avoid .mb-1 { margin-bottom: 7px !important; }
+    .break-inside-avoid .px-4 { padding-left: 29px !important; padding-right: 29px !important; }
+    .break-inside-avoid .py-3 { padding-top: 22px !important; padding-bottom: 22px !important; }
+    .break-inside-avoid .p-2 { padding: 4px !important; }
+    .break-inside-avoid .px-3 { padding-left: 22px !important; padding-right: 22px !important; }
+    .break-inside-avoid .p-4 { padding: 29px !important; }
+    .break-inside-avoid .w-6 { width: 43px !important; }
+
+    /* This group's content is fixed and bounded (same rows every case), so
+       rather than continuing to fine-tune its height to just barely
+       consume exactly one page - fragile, and the source of the last two
+       overshoots in opposite directions - force the page to end right
+       after it unconditionally. Vital Signs then always starts fresh on
+       its own page regardless of exactly how much room was left over. */
+    /* Scoped to .has-arrest-summary specifically (not all of
+       .break-inside-avoid): Arrest Summary itself is conditionally hidden
+       for non-arrest cases (PHEA only, no CPR rounds) - forcing a break
+       after a group that's missing it would waste roughly half a page for
+       exactly those cases, for no reason, since there'd be nothing at risk
+       of splitting awkwardly in the first place. */
+    .has-arrest-summary {
+      break-after: page !important;
+      page-break-after: always !important;
+    }
+
+    /* Keep important text black/dark for printing */
+    .text-neutral-400, .text-neutral-500, .text-neutral-600 {
+      color: #333 !important;
+    }
+
+    .bg-emerald-50 {
+      background-color: #f0fdf4 !important;
+      print-color-adjust: exact;
+    }
+
+    /* Vital Signs' banner uses sky (not emerald) - without this, it loses
+       its background colour on print while the other section banners,
+       which all happen to use emerald, don't. */
+    .bg-sky-50 {
+      background-color: #f0f9ff !important;
+      print-color-adjust: exact;
+    }
+
+    /* Case Details' banner uses neutral (not emerald/sky) - same gap as
+       above, applied to a third color that was still missing its own rule. */
+    .bg-neutral-50 {
+      background-color: #fafafa !important;
+      print-color-adjust: exact;
+    }
+
+    /* The page backdrop behind the summary card - without this it would
+       print as plain white, losing the card effect entirely. */
+    .bg-neutral-200 {
+      background-color: #e5e5e5 !important;
+      print-color-adjust: exact;
+    }
+
+    .divide-y > * {
+      border-color: #eee !important;
+    }
+
+    .shadow-sm, .shadow-2xl {
+      box-shadow: none !important;
+    }
+    
+    /* Arrest Summary and Pharma Summary use border-x/border-b (not the plain
+       .border class other boxes use), so without also covering those, their
+       borders stayed at their original, barely-visible light colour while
+       every other box's got darkened for print - this is what actually
+       made them look thinner/fainter, not a real difference in width. */
+    .border, .border-x, .border-t, .border-b, .border-l, .border-r {
+      border-color: #ddd !important;
+    }
+
+    /* Without this, a box whose content spans a page break just gets cut
+       off mid-border, with no bottom edge on the first page or top edge on
+       the next - box-decoration-break makes each page fragment render as if
+       it were a complete, independently-rounded box (border, background and
+       radius all reapplied at the break), rather than one shape sliced in
+       half. Covers the outer summary card and each individual section box. */
+    .rounded-xl, .rounded-3xl {
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+  }
+}
+
+/* Tutorial mode: flash buttons */
+@keyframes adrenalineFlash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+body.tutorial-flash-adrenaline [data-medication="Adrenaline push"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-dose [data-dose="Cardiac arrest"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-add-tx [data-button="add-tx"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-recalibrate [data-button="recalibrate"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-recalibrate-timer [data-button="recalibrate-timer"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-weight [data-button="change-weight"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-summary [data-button="summary"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-summary-close [data-button="summary"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-end [data-button="end-case"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+body.tutorial-flash-close [data-button="close-case"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+/* The adrenaline push's three-dot button (the way into Edit / Reorder / Delete) flashes red,
+   a plain colour flash with no change in size - far harder to miss than the slow fade the
+   other tutorial prompts use. The row itself doesn't flash. */
+@keyframes tutorialDotsFlash {
+  0%, 100% { background-color: #ef4444; color: #ffffff; }
+  50%      { background-color: #fecaca; color: #b91c1c; }
+}
+
+body.tutorial-flash-adrenaline-tx [data-tx-more="adrenaline-push"] {
+  animation: tutorialDotsFlash 1.4s ease-in-out infinite;
+}
+
+@keyframes flashRed {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.15; }
+}
+
+.flash-red {
+  animation: flashRed 0.6s steps(1, end) infinite;
+}
+
+@keyframes roscHeartbeat {
+  0%, 100% { transform: scale(1); }
+  6% { transform: scale(1.040); }
+  11% { transform: scale(1); }
+  17% { transform: scale(1.022); }
+  26% { transform: scale(1); }
+}
+
+.rosc-pulse {
+  animation: roscHeartbeat 1.77s ease-in-out infinite;
+  transform-origin: center center;
+}
+
+/* Timers only rhythm check popup: Shock, Disarm, ROSC and Delay all have to fit on short screens too,
+   so the three big buttons get less padding the shorter the screen is. */
+@media (max-height: 700px) {
+  .timers-outcomes { gap: 0.625rem; padding: 1rem 1.5rem; }
+  .timers-outcome { padding-top: 1.1rem; padding-bottom: 1.1rem; font-size: 1.25rem; }
+  .timers-outcome.timers-rosc { margin-top: 0.25rem; }
+}
+@media (max-height: 600px) {
+  .timers-outcomes { gap: 0.5rem; padding: 0.75rem 1.5rem; }
+  .timers-outcome { padding-top: 0.6rem; padding-bottom: 0.6rem; font-size: 1.125rem; }
+}
+
+/* The app is never zoomed: no pinch zoom or double-tap zoom (scrolling still works) */
+html, body { touch-action: pan-x pan-y; }
+
+/* A ticked checklist item gets a line drawn through it, left to right (it works across wrapped lines too) */
+.strike-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 60%;
+  background-size: 0% 2px;
+  transition: background-size 0.35s ease-out;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.strike-draw.on { background-size: 100% 2px; }
+
+/* Tutorial: the Handover button pulses while the tutorial waits for it to be pressed */
+body.tutorial-flash-handover [data-button="handover"][aria-pressed="false"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+/* Tutorial (Tx log only): the Naloxone entry's button pulses until it has been edited */
+body.tutorial-flash-naloxone-tx [data-tx-more="naloxone"] {
+  animation: tutorialDotsFlash 1.4s ease-in-out infinite;
+}
+
+/* Tutorial: pulses inside the Add Tx menu (the section header, then the item, then the dose) */
+body.tutorial-guide-iv-section [data-tx-section="otherTx"],
+body.tutorial-guide-iv-row [data-medication="IV access"],
+body.tutorial-guide-naloxone-section [data-tx-section="medications"],
+body.tutorial-guide-naloxone-row [data-medication="Naloxone"],
+body.tutorial-guide-naloxone [data-dose="Suspected narcotic OD"] {
+  animation: adrenalineFlash 1.5s infinite;
+}
+
+
+/* Handover read-out: a heading with its dot points is a section. Sections get extra room above them, so they read as separate from
+   the sentences and the other sections around them (the dot points inside a section stay close together). */
+[data-handover-card] > div:not(:first-child):has(> [data-handover-list]) { padding-top: 0.875rem; }
+[data-handover-card][data-density="compact"] > div:not(:first-child):has(> [data-handover-list]) { padding-top: 0.5rem; }
