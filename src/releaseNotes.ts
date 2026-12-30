@@ -23,9 +23,11 @@ export const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: 'v1.6',
     items: [
-      "Handover added: the app can now guide you through constructing a resus handover for your case.",
-      "ECG and lactate can now be recorded with the vital signs.",
-      "Numerous improvements to efficiency and user experience.",
+      "Handover: the app can now guide you through constructing a resus handover for your case",
+      "VSS: ECG and lactate added",
+      "User experience: numerous efficiencies added",
+      "Modes: improved delineation between different modes and their functions",
+      "Tutorial: each mode now has its own tutorial",
     ],
   },
   {

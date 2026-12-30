@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 233';
+const BUILD_LABEL = 'build 234';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -2868,7 +2868,7 @@ export default function App() {
             <h3 className="text-lg font-bold text-neutral-900 mb-2">What's new</h3>
             <div className="overflow-y-auto min-h-0 flex-1 pr-1">
               <ul className="list-disc pl-5 space-y-2 text-neutral-700 text-[15px] leading-relaxed">
-                {pendingNotes.flatMap(note => note.items.map(item => ({ v: note.version, item }))).map((n, i) => <li key={n.v + i}>{n.item}</li>)}
+                {pendingNotes.flatMap(note => note.items.map(item => ({ v: note.version, item }))).map((n, i) => (() => { const c = n.item.indexOf(': '); return c > 0 && c <= 20 ? <li key={n.v + i}><strong className="text-neutral-900">{n.item.slice(0, c + 1)}</strong>{n.item.slice(c + 1)}</li> : <li key={n.v + i}>{n.item}</li>; })())}
               </ul>
             </div>
             <button
