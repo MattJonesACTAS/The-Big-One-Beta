@@ -25,7 +25,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     items: [
       "Handover added: the app can now guide you through constructing a resus handover for your case.",
       "ECG and lactate can now be recorded with the vital signs.",
-      "Numerous improvements to efficiency, user experience and bug corrections.",
+      "Numerous improvements to efficiency and user experience.",
     ],
   },
   {
