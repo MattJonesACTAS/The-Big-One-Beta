@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 225';
+const BUILD_LABEL = 'build 226';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -6889,7 +6889,8 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
       case 'details': return (
         <HandoverPageCard>
           {causeBox}
-          {whyBox}
+          {/* the reason is asked only once a cause is entered, and not when the cause is Unknown (then it isn't read out) */}
+          {h.suspectedCause.trim() && h.suspectedCause.trim().toLowerCase() !== 'unknown' && whyBox}
         </HandoverPageCard>
       );
       case 'events': return (
