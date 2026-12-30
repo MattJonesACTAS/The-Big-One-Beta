@@ -6,10 +6,10 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
-import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
-import { SHOW_BUILD_LABEL } from './buildInfo';
+import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
+import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 235';
+const BUILD_LABEL = 'build 236';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -867,6 +867,7 @@ const DrugTimerContent = ({ text, flashRed, nameColour, timeColour }: {
 export default function App() {
   // What's New: the notes to show (once) after an update. Worked out once, on load.
   const [pendingNotes, setPendingNotes] = useState(() => {
+    if (ALWAYS_SHOW_WHATS_NEW) return RELEASE_NOTES.slice(0, 1); // testing switch (buildInfo.ts)
     const lastSeen = localStorage.getItem(LAST_SEEN_VERSION_KEY);
     // Closing a case wipes the disclaimer flag, so that alone can't tell an existing user from a new
     // one: saved cases, or a case in progress, count as well.
