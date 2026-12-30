@@ -4815,10 +4815,14 @@ const ECG_KEYS = ['ecgR', 'ecgT', 'ecgE', 'ecgB', 'ecgI', 'ecgMore'] as const;
 // alphabetical; [stored, shown in the dropdown, how the script says it, how the case summary says it]
 const ECG_RHYTHMS: [string, string, string, string][] = [
   ['af', 'Atrial fibrillation', 'atrial fibrillation', 'AF'], ['flutter', 'Atrial flutter', 'atrial flutter', 'Atrial flutter'], ['junctional', 'Junctional rhythm', 'a junctional rhythm', 'Junctional'],
-  ['paced', 'Paced rhythm', 'a paced rhythm', 'Paced'], ['sinarr', 'Sinus arrhythmia', 'sinus arrhythmia', 'Sinus arrhythmia'], ['sinbrady', 'Sinus bradycardia', 'sinus bradycardia', 'Sinus bradycardia'],
+  ['pacedcap', 'Paced rhythm with capture', 'a paced rhythm with capture', 'Paced, with capture'], ['pacednocap', 'Paced rhythm without capture', 'a paced rhythm with failure to capture', 'Paced, failure to capture'], ['sinarr', 'Sinus arrhythmia', 'sinus arrhythmia', 'Sinus arrhythmia'], ['sinbrady', 'Sinus bradycardia', 'sinus bradycardia', 'Sinus bradycardia'],
   ['nsr', 'Sinus rhythm', 'normal sinus rhythm', 'Sinus rhythm'], ['sintachy', 'Sinus tachycardia', 'sinus tachycardia', 'Sinus tachycardia'], ['svt', 'SVT', 'SVT', 'SVT'], ['vt', 'VT', 'VT', 'VT'],
   ['other', 'Other (type it)', '', ''],
 ];
+// Saved before 'with/without capture' were separate choices: still read, no longer offered (shown only while a saved case holds it)
+const ECG_LEGACY_RHYTHMS: [string, string, string, string][] = [['paced', 'Paced rhythm', 'a paced rhythm', 'Paced']];
+const ecgRhythmOptions = (current?: string) => current && ECG_LEGACY_RHYTHMS.some(r => r[0] === current) ? [...ECG_RHYTHMS, ...ECG_LEGACY_RHYTHMS] : ECG_RHYTHMS;
+const ecgRhythmRow = (code?: string) => ECG_RHYTHMS.find(r => r[0] === code) ?? ECG_LEGACY_RHYTHMS.find(r => r[0] === code);
 const ECG_ECTOPICS: [string, string][] = [['PACs', 'PACs'], ['PJCs', 'PJCs'], ['PVCs', 'PVCs']];
 const ECG_BLOCKS: [string, string, string, string][] = [
   ['first', 'First degree', 'first degree heart block', '1st degree block'], ['LBBB', 'LBBB', 'LBBB', 'LBBB'], ['RBBB', 'RBBB', 'RBBB', 'RBBB'],
@@ -4845,13 +4849,13 @@ function ecgBullet(v: EcgFields): string | null {
   const parts = [v.ecgE || '', ECG_BLOCKS.find(b => b[0] === v.ecgB)?.[2] ?? '', stemi ? '' : (ECG_ISCHAEMIA.find(i => i[0] === v.ecgI)?.[1] ?? '')].filter(Boolean);
   const withParts = parts.length ? ` with ${ecgListText(parts)}` : '';
   if (v.ecgR === 'svt') return `They are in SVT${withParts}${stemi ? ' and their ECG came back as STEMI' : ''}`;
-  const rhythm = v.ecgR === 'other' ? ((v.ecgT ?? '').trim() || 'an arrhythmia') : (ECG_RHYTHMS.find(r => r[0] === v.ecgR)?.[2] ?? 'an arrhythmia');
+  const rhythm = v.ecgR === 'other' ? ((v.ecgT ?? '').trim() || 'an arrhythmia') : (ecgRhythmRow(v.ecgR)?.[2] ?? 'an arrhythmia');
   return `Their ECG shows ${rhythm}${withParts}${stemi ? ' and came back as STEMI' : ''}`;
 }
 // The case summary's row
 const ecgLines = (v: EcgFields): string[] => {
   if (!v.ecgR) return [];
-  const base = v.ecgR === 'other' ? ((v.ecgT ?? '').trim() || 'Arrhythmia') : (ECG_RHYTHMS.find(r => r[0] === v.ecgR)?.[3] ?? '');
+  const base = v.ecgR === 'other' ? ((v.ecgT ?? '').trim() || 'Arrhythmia') : (ecgRhythmRow(v.ecgR)?.[3] ?? '');
   if (v.ecgR === 'vt') return [base];
   return [base, v.ecgE || '', ECG_BLOCKS.find(b => b[0] === v.ecgB)?.[3] ?? '', ECG_ISCHAEMIA.find(i => i[0] === v.ecgI)?.[1] ?? ''].filter(Boolean);
 };
@@ -4876,7 +4880,7 @@ function EcgGrid({ v, set, compact = false }: { v: EcgFields, set: (key: keyof E
   return (
     <div className={`flex flex-col gap-2 ${compact ? 'mt-2' : 'mt-3'}`}>
       <select aria-label="Rhythm" data-ecg-rhythm value={v.ecgR ?? 'nsr'} className={cls} onChange={e => set('ecgR', e.target.value)}>
-        {ECG_RHYTHMS.map(([c, label]) => <option key={c} value={c}>{label}</option>)}
+        {ecgRhythmOptions(v.ecgR).map(([c, label]) => <option key={c} value={c}>{label}</option>)}
       </select>
       {ecgHasFollowUps(v.ecgR) && (<>
         <select aria-label="Ectopics" data-ecg-ectopics value={v.ecgE ?? ''} className={cls} onChange={e => set('ecgE', e.target.value)}>
@@ -5142,7 +5146,7 @@ function VitalsOverlay({ vitals, onChange, ventilation, onVentilation }: { vital
                 <div className={rowCls}>
                   <span className={lblCls}>{label}</span>
                   <div className="flex items-center gap-2">
-                    <UnderlineSelect value={vitals.ecgR ?? ''} display={vitals.ecgR === 'other' ? ((vitals.ecgT ?? '').trim() || 'Other') : undefined} options={ECG_RHYTHMS.map(([c, l]): [string, string] => [c, l])} ariaLabel="ECG" dataAttr="data-ecg-rhythm" onChange={v => setEcg('ecgR', v)} />
+                    <UnderlineSelect value={vitals.ecgR ?? ''} display={vitals.ecgR === 'other' ? ((vitals.ecgT ?? '').trim() || 'Other') : undefined} options={ecgRhythmOptions(vitals.ecgR).map(([c, l]): [string, string] => [c, l])} ariaLabel="ECG" dataAttr="data-ecg-rhythm" onChange={v => setEcg('ecgR', v)} />
                     {tick('ecgR')}
                   </div>
                 </div>
