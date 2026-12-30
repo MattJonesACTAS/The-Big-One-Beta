@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 229';
+const BUILD_LABEL = 'build 230';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -5686,7 +5686,7 @@ const t12 = (clock: string): string => clock.replace(/(\d{1,2}):(\d{2})(?::\d{2}
 function HandoverBox({ label, state, children, className = '', narrow = false, optional = false }: { label: string, state: 'missing' | 'done' | 'none', children: React.ReactNode, className?: string, narrow?: boolean, optional?: boolean }) {
   const compact = React.useContext(HandoverDensity);
   const attr = state === 'missing' ? { 'data-handover-missing': label } : state === 'done' ? { 'data-handover-done': label } : {};
-  return (
+  const card = (
     <div data-handover-box={label} {...attr}
       className={`relative rounded-xl border-2 ${compact ? 'p-2.5' : 'p-4'} ${state === 'missing' ? 'bg-[#edf2f8] border-[#4a6fa5]' : 'bg-white border-neutral-200'} ${narrow ? '[&_.hh]:!px-0' : ''} ${className}`}>
       {state !== 'none' && (
@@ -5695,12 +5695,20 @@ function HandoverBox({ label, state, children, className = '', narrow = false, o
           {state === 'missing' ? 'To do' : '✓ Done'}
         </span>
       )}
-      {optional && (
-        <div data-handover-optional-banner className={`${compact ? '-mx-2.5 -mt-2.5 mb-2' : '-mx-4 -mt-4 mb-3'} rounded-t-[10px] bg-neutral-100 border-b border-neutral-200 py-1 text-center text-[12px] font-bold uppercase tracking-widest text-neutral-500`}>Optional</div>
-      )}
       {children}
     </div>
   );
+  // An optional question has a divider line labelled Optional above its card
+  return optional ? (
+    <>
+      <div data-handover-optional-banner className={`flex items-center gap-2.5 mx-1 ${compact ? 'mt-0.5 mb-1.5' : 'mt-0.5 mb-2'}`}>
+        <div className="flex-1 border-t-2 border-neutral-400" />
+        <span className={`${compact ? 'text-[12px]' : 'text-[14px]'} font-extrabold uppercase tracking-[0.18em] text-neutral-700`}>Optional</span>
+        <div className="flex-1 border-t-2 border-neutral-400" />
+      </div>
+      {card}
+    </>
+  ) : card;
 }
 
 const HANDOVER_HEADING = 'hh block text-center px-[60px] text-[17px] font-bold text-neutral-700 uppercase tracking-wide mb-3';
