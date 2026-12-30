@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 228';
+const BUILD_LABEL = 'build 229';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -5683,7 +5683,7 @@ const t12 = (clock: string): string => clock.replace(/(\d{1,2}):(\d{2})(?::\d{2}
 
 // Every question lives in its own box. A box that hasn't been answered yet has an amber edge and tint; once answered it goes plain.
 // (state 'none' = an optional question)
-function HandoverBox({ label, state, children, className = '', narrow = false }: { label: string, state: 'missing' | 'done' | 'none', children: React.ReactNode, className?: string, narrow?: boolean }) {
+function HandoverBox({ label, state, children, className = '', narrow = false, optional = false }: { label: string, state: 'missing' | 'done' | 'none', children: React.ReactNode, className?: string, narrow?: boolean, optional?: boolean }) {
   const compact = React.useContext(HandoverDensity);
   const attr = state === 'missing' ? { 'data-handover-missing': label } : state === 'done' ? { 'data-handover-done': label } : {};
   return (
@@ -5694,6 +5694,9 @@ function HandoverBox({ label, state, children, className = '', narrow = false }:
           className={`absolute ${narrow ? 'top-1 right-1.5 text-[10px]' : 'top-2 right-2.5 text-[11px]'} font-bold leading-none ${state === 'missing' ? 'bg-[#4a6fa5] text-white rounded-full px-2 py-[3px]' : 'text-[#4a6fa5] py-[3px]'}`}>
           {state === 'missing' ? 'To do' : '✓ Done'}
         </span>
+      )}
+      {optional && (
+        <div data-handover-optional-banner className={`${compact ? '-mx-2.5 -mt-2.5 mb-2' : '-mx-4 -mt-4 mb-3'} rounded-t-[10px] bg-neutral-100 border-b border-neutral-200 py-1 text-center text-[12px] font-bold uppercase tracking-widest text-neutral-500`}>Optional</div>
       )}
       {children}
     </div>
@@ -6195,8 +6198,8 @@ function HandoverBecauseField({ value, onChange }: { value: string, onChange: (v
   const [indent, setIndent] = useState(0);
   React.useLayoutEffect(() => { if (wordRef.current) setIndent(wordRef.current.offsetWidth + 7); }, []);
   return (
-    <HandoverBox label="Why do you think that was the cause?" state="none">
-      <span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>Why do you think that was the cause?<span data-handover-optional className="block">(optional)</span></span>
+    <HandoverBox label="Why do you think that was the cause?" state="none" optional>
+      <span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>Why do you think that was the cause?</span>
       <div className="relative">
         <span ref={wordRef} data-handover-because style={{ lineHeight: '24px' }} className="absolute left-[14px] top-[10px] text-[16px] font-semibold text-neutral-800 pointer-events-none select-none">Because...</span>
         <textarea aria-label="Why do you think that was the cause?" data-handover-textfield rows={4} value={value} onChange={e => onChange(e.target.value)} placeholder="patient clutched their chest before collapsing."
@@ -6327,9 +6330,9 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
   // A free-text field: white, left-aligned, inset, with a pencil and a placeholder, so it doesn't look like a button
   const textFieldClass = `w-full bg-white border-2 border-neutral-400 shadow-inner rounded-lg pl-4 pr-10 ${compact ? 'py-2.5 text-[16px]' : 'py-4 text-[17px]'} text-left text-neutral-900 outline-none focus:border-[#4a6fa5] placeholder:text-neutral-400 placeholder:italic`;
   const labelClass = compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING;
-  const text = (key: keyof HandoverFields, label: string, extra?: { rows?: number, words?: boolean, prompt?: boolean, clearUnknown?: string, placeholder?: string, state?: 'missing' | 'done' | 'none', footer?: React.ReactNode }) => (
-    <HandoverBox label={label} state={extra?.state ?? (!extra?.prompt ? 'none' : h[key].trim() ? 'done' : 'missing')}>
-    <label className="block"><span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>{label}</span>
+  const text = (key: keyof HandoverFields, label: string, extra?: { rows?: number, words?: boolean, prompt?: boolean, clearUnknown?: string, placeholder?: string, state?: 'missing' | 'done' | 'none', footer?: React.ReactNode, optional?: boolean }) => (
+    <HandoverBox label={label} optional={extra?.optional} state={extra?.state ?? (!extra?.prompt ? 'none' : h[key].trim() ? 'done' : 'missing')}>
+    <label className="block"><span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>{extra?.optional ? label.replace(/\s*\(optional\)\s*$/i, '') : label}</span>
       <div className="relative" data-handover-textfield>
         {extra?.rows
           ? <textarea aria-label={label} placeholder={extra?.placeholder ?? "Type here…"} value={h[key]} onKeyDown={e => closeKeyboardOnDoubleEnter(e, h[key], v => onField(key, v))} onChange={e => { let v = e.target.value; const done = /\n\n$/.test(v); if (done) v = v.replace(/\n+$/, ''); onField(key, v); if (extra.clearUnknown && v && unk(extra.clearUnknown)) setUnk(extra.clearUnknown, false); if (done) e.target.blur(); }} rows={extra.rows} className={textFieldClass} />
@@ -7098,7 +7101,7 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
         <HandoverPageCard>
           {text('medications', 'Regular medications', { rows: 2, clearUnknown: 'meds', state: (h.medications.trim() || unk('meds')) ? 'done' : 'missing',
             footer: <HandoverUnknown label="Regular medications" on={unk('meds')} onClick={() => { const on = !unk('meds'); setUnk('meds', on); if (on) onField('medications', ''); }} /> })}
-          {text('otherInfo', 'Other information (optional)', { rows: 4, state: 'none', ...(isChildPatient ? { placeholder: "e.g. Patient's father is in the family room / immunisations up to date" } : {}) })}
+          {text('otherInfo', 'Other information (optional)', { rows: 4, state: 'none', optional: true, ...(isChildPatient ? { placeholder: "e.g. Patient's father is in the family room / immunisations up to date" } : {}) })}
         </HandoverPageCard>
       );
       default: {
