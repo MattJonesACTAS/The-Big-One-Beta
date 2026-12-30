@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 226';
+const BUILD_LABEL = 'build 227';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -6196,7 +6196,7 @@ function HandoverBecauseField({ value, onChange }: { value: string, onChange: (v
   React.useLayoutEffect(() => { if (wordRef.current) setIndent(wordRef.current.offsetWidth + 7); }, []);
   return (
     <HandoverBox label="Why do you think that was the cause?" state="none">
-      <span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>Why do you think that was the cause?</span>
+      <span className={compact ? HANDOVER_HEADING_COMPACT : HANDOVER_HEADING}>Why do you think that was the cause? <span data-handover-optional className="normal-case font-normal tracking-normal text-neutral-500 whitespace-nowrap">(optional)</span></span>
       <div className="relative">
         <span ref={wordRef} data-handover-because style={{ lineHeight: '24px' }} className="absolute left-[14px] top-[10px] text-[16px] font-semibold text-neutral-800 pointer-events-none select-none">Because...</span>
         <textarea aria-label="Why do you think that was the cause?" data-handover-textfield rows={4} value={value} onChange={e => onChange(e.target.value)} placeholder="patient clutched their chest before collapsing."
@@ -6563,7 +6563,12 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
     witnessSentences.push(!byc ? miss('Bystander CPR ?') : `${bycClause.charAt(0).toUpperCase()}${bycClause.slice(1)}.`);
   }
   // "...because patient clutched their chest before collapsing" (the reason, when the crew wrote one)
-  const whyText = (() => { const t = lines(h.causeWhy).join(', ').replace(/^because\s+/i, '').replace(/[.!?]+$/, ''); return t && /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; })();
+  const whyText = (() => {
+    const t = lines(h.causeWhy).join(', ').replace(/^because\s+/i, '').replace(/[.!?]+$/, '');
+    // the same words as the cause ("cardiac because cardiac") add nothing, so the reason is left out
+    if (t && t.toLowerCase() === h.suspectedCause.trim().replace(/[.!?]+$/, '').toLowerCase()) return '';
+    return t && /^[A-Z][a-z]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+  })();
   const causeSentence: React.ReactNode = !h.suspectedCause.trim() ? miss('Suspected cause ?')
     : h.suspectedCause.trim().toLowerCase() === 'unknown' ? "We don't know the cause of arrest." : `We suspect the cause of arrest was ${h.suspectedCause.trim()}${whyText ? ` because ${whyText}` : ''}.`;
   const whatNodes: React.ReactNode[] = [[...(pheaTiming === 'before' && !h.arrestStart ? [pheaGeneral.length ? null : <div key="pb">To manage their presentation we needed to perform emergency anaesthesia.</div>] : []), [startSentence, ...(h.arrestStart !== 'During' && h.arrestStart !== 'Unknown' ? witnessSentences : []), causeSentence].map((n, i) => <div key={i}>{n}</div>)], pheaGeneral].flat(2).filter(Boolean) as React.ReactNode[];
