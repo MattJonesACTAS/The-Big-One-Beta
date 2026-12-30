@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 234';
+const BUILD_LABEL = 'build 235';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -2865,11 +2865,20 @@ export default function App() {
         <div className="fixed inset-0 z-[3000] bg-black/60 flex items-center justify-center p-6" role="dialog" aria-label="What's New">
           <div className="bg-white rounded-3xl p-7 max-w-sm w-full shadow-2xl flex flex-col" style={{ maxHeight: '88%' }}>
             <h2 className="text-3xl font-extrabold text-neutral-900 text-center leading-tight mb-5">App updated</h2>
-            <h3 className="text-lg font-bold text-neutral-900 mb-2">What's new</h3>
-            <div className="overflow-y-auto min-h-0 flex-1 pr-1">
-              <ul className="list-disc pl-5 space-y-2 text-neutral-700 text-[15px] leading-relaxed">
-                {pendingNotes.flatMap(note => note.items.map(item => ({ v: note.version, item }))).map((n, i) => (() => { const c = n.item.indexOf(': '); return c > 0 && c <= 20 ? <li key={n.v + i}><strong className="text-neutral-900">{n.item.slice(0, c + 1)}</strong>{n.item.slice(c + 1)}</li> : <li key={n.v + i}>{n.item}</li>; })())}
-              </ul>
+            <div className="overflow-y-auto min-h-0 flex-1 space-y-5 pr-1">
+              {pendingNotes.map(note => (
+                <div key={note.version}>
+                  <h3 className="text-lg font-bold text-neutral-900 mb-2 text-center">What's new in {note.version}</h3>
+                  <ul className="list-disc pl-5 space-y-2 text-neutral-700 text-[15px] leading-relaxed">
+                    {note.items.map((item, i) => {
+                      const c = item.indexOf(': ');
+                      return c > 0 && c <= 20
+                        ? <li key={i}><strong className="text-neutral-900">{item.slice(0, c + 1)}</strong>{item.slice(c + 1)}</li>
+                        : <li key={i}>{item}</li>;
+                    })}
+                  </ul>
+                </div>
+              ))}
             </div>
             <button
               onClick={() => { localStorage.setItem(LAST_SEEN_VERSION_KEY, APP_VERSION); setPendingNotes([]); }}
