@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 242';
+const BUILD_LABEL = 'build 243';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -7613,6 +7613,15 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
       return doseOpt.dose;
     };
 
+
+    // Doses that come out the same for this patient are shown as one button listing every indication (amiodarone for now)
+    const GROUP_SAME_DOSE_MEDS = ['Amiodarone'];
+    const groupedRegular: DoseOption[] = [];
+    for (const d of regularDoses) {
+      const same = GROUP_SAME_DOSE_MEDS.includes(selectedMed ?? '') ? groupedRegular.find(g => getButtonDisplayDose(g) === getButtonDisplayDose(d)) : undefined;
+      if (same) { if (d.indication && !(same.indication ?? '').split(' / ').includes(d.indication)) same.indication = same.indication ? `${same.indication} / ${d.indication}` : d.indication; }
+      else groupedRegular.push({ ...d });
+    }
     return (
       <div key="tx-dose-picker" className={`h-full overflow-y-auto ${tight ? '' : 'pb-4'}`}>
         <div className="p-6 mb-4">
@@ -7627,10 +7636,10 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
           )}
           
           <div className="space-y-3">
-            {regularDoses.map(doseOpt => (
+            {groupedRegular.map(doseOpt => (
               <button
                 key={`${doseOpt.dose}-${doseOpt.indication}`}
-                onClick={() => handleDoseSelect(doseOpt.dose, doseOpt.indication)}
+                onClick={() => handleDoseSelect(doseOpt.dose, doseOpt.indication?.split(' / ')[0])}
                 className="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold btn-base flex flex-col items-start gap-1 text-left"
                 data-dose={doseOpt.indication || getButtonDisplayDose(doseOpt)}
               >
