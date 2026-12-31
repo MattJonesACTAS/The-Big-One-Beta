@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 241';
+const BUILD_LABEL = 'build 242';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -106,8 +106,9 @@ const DOSE_CONFIG: Record<string, { doses: DoseOption[], customUnit?: string }> 
     doses: [
       { dose: '300mg', population: 'adult', indication: 'VF/pVT cardiac arrest' },
       { dose: '150mg', population: 'adult', indication: 'VT/AF/atrial flutter with output / VF/pVT cardiac arrest (repeat)' },
-      { dose: '5mg/kg', population: 'paed', indication: 'VF/pVT cardiac arrest / VT with output', calculated: true },
-      { dose: '2.5mg/kg', population: 'paed', indication: 'VF/pVT cardiac arrest (repeat)', calculated: true },
+      { dose: '5mg/kg', population: 'paed', indication: 'VF/pVT cardiac arrest', calculated: true },
+      { dose: '5mg/kg', population: 'paed', indication: 'VF/pVT cardiac arrest (repeat)', calculated: true },
+      { dose: '5mg/kg', population: 'paed', indication: 'VT/AF/atrial flutter with output', calculated: true },
       { dose: 'Other', population: 'both' }
     ] 
   },
@@ -795,17 +796,16 @@ const getAdrenalinePushDose = (patientType: string | null, weight: number | null
 };
 
 // doseNumber 1 = first (cardiac arrest) dose, 2 = second (repeat) dose
+// Paediatric amiodarone (CMG): VF/pVT arrest 5mg/kg (max 300mg), repeat 5mg/kg once (max total 450mg); VT/AF/atrial flutter with output 5mg/kg (max 150mg), no repeat
+const AMIO_PAED_ARREST_MAX = 300, AMIO_PAED_TOTAL_MAX = 450, AMIO_PAED_OUTPUT_MAX = 150;
+const amioPaedFirstMg = (weight: number): number => Math.min(5 * weight, AMIO_PAED_ARREST_MAX);
+const amioPaedRepeatCapMg = (weight: number): number => AMIO_PAED_TOTAL_MAX - amioPaedFirstMg(weight);
 const getAmiodaroneDose = (patientType: string | null, weight: number | null, doseNumber: 1 | 2): string => {
   if (patientType === 'paed' && weight) {
-    const doseStr = doseNumber === 1 ? '5mg/kg' : '2.5mg/kg';
-    const clean = cleanDoseForLog(calculateDose(doseStr, weight));
-    const mgMatch = clean.match(/([\d.]+)mg/);
-    if (mgMatch) {
-      const cap = doseNumber === 1 ? 300 : 150;
-      const capped = Math.min(parseFloat(mgMatch[1]), cap);
-      return `${capped}mg`;
-    }
-    return clean;
+    const w = typeof weight === 'number' ? weight : parseFloat(String(weight));
+    const mg = Math.round(5 * w * 100) / 100;
+    const capped = doseNumber === 1 ? Math.min(mg, AMIO_PAED_ARREST_MAX) : Math.min(mg, amioPaedRepeatCapMg(w));
+    return `${parseFloat(capped.toFixed(2))}mg`;
   }
   return doseNumber === 1 ? '300mg' : '150mg';
 };
@@ -2900,7 +2900,7 @@ export default function App() {
               <p><strong className="text-neutral-900">Prototype in development.</strong> This application is a prototype in development and may contain errors. Access is by invitation only, for testing in simulation and providing feedback. It is not yet for use in real patient care.</p>
               <p><strong className="text-neutral-900">Supplementary cognitive aid only.</strong> This application is a consolidated digital alternative to the pen, paper, and stopwatch a clinician would typically use during cardiac arrest management. <em>The Big One</em> tracks multiple timers, records interventions, and displays pre-configured guideline-derived information. It is a documentation, timing, and situational awareness tool only, not a clinical decision-making system, and does not replace clinical judgement, professional training, or your service's approved clinical guidelines and procedures. This application is intended for use by trained clinicians only.</p>
               <p><strong className="text-neutral-900">Clinical responsibility remains with the treating clinician.</strong> All patient assessment, treatment decisions, and medication administration remain the responsibility of the treating clinician(s). Users must apply their own professional judgement and follow current local clinical guidelines at all times.</p>
-              <p><strong className="text-neutral-900">Guideline source and verification.</strong> This application has been configured with reference to ACTAS Clinical Management Guidelines (CMG) v1.1.0.3. Users are responsible for verifying that information displayed by this application aligns with their service's current approved protocols.</p>
+              <p><strong className="text-neutral-900">Guideline source and verification.</strong> This application has been configured with reference to ACTAS Clinical Management Guidelines (CMG) v1.2.0.1. Users are responsible for verifying that information displayed by this application aligns with their service's current approved protocols.</p>
               <p><strong className="text-neutral-900">Independent application.</strong> This application is independently developed and is not affiliated with, endorsed by, or approved by ACT Ambulance Service (ACTAS), or any other ambulance service, health authority, or regulatory body.</p>
             </div>
             <label className="flex items-start gap-3 mb-6 cursor-pointer">
@@ -3536,8 +3536,8 @@ export default function App() {
 
                   <div className="text-[11px] text-neutral-400 text-center pt-2 space-y-0.5">
                     <p>The Big One {APP_VERSION}{SHOW_BUILD_LABEL && <> · <span data-build-label>{BUILD_LABEL}</span></>}</p>
-                    <p>ACTAS CMG v1.1.0.3</p>
-                    <p>Last reviewed October 2026</p>
+                    <p>ACTAS CMG v1.2.0.1</p>
+                    <p>Last reviewed December 2026</p>
                   </div>
                 </div>
               )}
@@ -7396,7 +7396,7 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
     }
   };
   
-  const handleDoseSelect = (dose: string) => {
+  const handleDoseSelect = (dose: string, indication?: string) => {
     if (selectedMed) {
 
       const displayDose = calculateDose(dose, state.patientWeight);
@@ -7428,18 +7428,13 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
       }
       
       // For Amiodarone paed, apply max dose caps
-      if (selectedMed === 'Amiodarone' && state.patientType === 'paed') {
+      if (selectedMed === 'Amiodarone' && state.patientType === 'paed' && dose.includes('/kg')) {
         const mgMatch = cleanDose.match(/([\d.]+)mg/);
-        if (mgMatch) {
+        const w = state.patientWeight ? (typeof state.patientWeight === 'number' ? state.patientWeight : parseFloat(String(state.patientWeight))) : 0;
+        if (mgMatch && w) {
           const calculated = parseFloat(mgMatch[1]);
-          const doseOpt = DOSE_CONFIG['Amiodarone'].doses.find(d => d.dose === dose);
-          if (doseOpt?.indication?.includes('repeat')) {
-            const capped = Math.min(calculated, 150);
-            cleanDose = `${capped}mg`;
-          } else if (doseOpt?.dose?.includes('/kg')) {
-            const capped = Math.min(calculated, 300);
-            cleanDose = `${capped}mg`;
-          }
+          const cap = indication?.includes('repeat') ? amioPaedRepeatCapMg(w) : indication?.includes('with output') ? AMIO_PAED_OUTPUT_MAX : AMIO_PAED_ARREST_MAX;
+          cleanDose = `${parseFloat(Math.min(calculated, cap).toFixed(2))}mg`;
         }
       }
       const finalTreatment = `${selectedMed} ${cleanDose}`;
@@ -7567,24 +7562,16 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
         return `${calculatedMg}mg (0.1mg/kg${(0.1 * weight) > 4 ? ' - 4mg max' : ''})`;
       }
       
-      // Amiodarone paed: cap display at 300mg for arrest, 150mg for VT with output
+      // Amiodarone paed: caps per indication (arrest 300mg; repeat so the total stays within 450mg; VT/AF/atrial flutter with output 150mg)
       if (selectedMed === 'Amiodarone' && doseOpt.dose.includes('/kg') && (effectivePatientType ?? state.patientType) === 'paed') {
         const base = calculateDose(doseOpt.dose, state.patientWeight);
         const mgMatch = base.match(/\(([\d.]+)mg\)/);
-        if (mgMatch) {
+        const w = state.patientWeight ? (typeof state.patientWeight === 'number' ? state.patientWeight : parseFloat(String(state.patientWeight))) : 0;
+        if (mgMatch && w) {
           const calculated = parseFloat(mgMatch[1]);
-          if (doseOpt.indication?.includes('cardiac arrest') && !doseOpt.indication?.includes('repeat')) {
-            const capped = Math.min(calculated, 300);
-            return `${capped}mg (5mg/kg${calculated > 300 ? ' - 300mg max' : ''})`;
-          }
-          if (doseOpt.indication?.includes('repeat')) {
-            const capped = Math.min(calculated, 150);
-            return `${capped}mg (2.5mg/kg${calculated > 150 ? ' - 150mg max' : ''})`;
-          }
-          if (doseOpt.indication?.includes('VT with output')) {
-            const capped = Math.min(calculated, 150);
-            return `${capped}mg (5mg/kg${calculated > 150 ? ' - 150mg max' : ''})`;
-          }
+          const cap = doseOpt.indication?.includes('repeat') ? amioPaedRepeatCapMg(w) : doseOpt.indication?.includes('with output') ? AMIO_PAED_OUTPUT_MAX : AMIO_PAED_ARREST_MAX;
+          const capped = parseFloat(Math.min(calculated, cap).toFixed(2));
+          return `${capped}mg (5mg/kg${calculated > cap ? ` - ${parseFloat(cap.toFixed(2))}mg max` : ''})`;
         }
       }
       
@@ -7643,7 +7630,7 @@ function TreatmentSelection({ addTreatment, state, isShockForced, patientTypeOve
             {regularDoses.map(doseOpt => (
               <button
                 key={`${doseOpt.dose}-${doseOpt.indication}`}
-                onClick={() => handleDoseSelect(doseOpt.dose)}
+                onClick={() => handleDoseSelect(doseOpt.dose, doseOpt.indication)}
                 className="w-full bg-emerald-600 text-white p-4 rounded-xl font-bold btn-base flex flex-col items-start gap-1 text-left"
                 data-dose={doseOpt.indication || getButtonDisplayDose(doseOpt)}
               >
