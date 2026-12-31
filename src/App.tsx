@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 240';
+const BUILD_LABEL = 'build 241';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -2868,9 +2868,9 @@ export default function App() {
             <h2 className="text-3xl font-extrabold text-neutral-900 text-center leading-tight mb-5">App updated</h2>
             <div className="overflow-y-auto min-h-0 flex-1 space-y-5 pr-1">
               {pendingNotes.map(note => (
-                <div key={note.version}>
-                  <h3 className="text-lg font-bold text-neutral-900 mb-2 text-center">What's new in {note.version}</h3>
-                  <ul className="list-disc space-y-2 text-[15px] leading-relaxed" style={{ backgroundColor: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px 12px 32px', color: '#555' }}>
+                <div key={note.version} style={{ backgroundColor: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '14px 14px 12px 14px', color: '#555' }}>
+                  <h3 className="text-lg font-bold text-neutral-900 mb-2.5 text-center">What's new in {note.version}</h3>
+                  <ul className="list-disc space-y-2 text-[15px] leading-relaxed" style={{ paddingLeft: '18px' }}>
                     {note.items.map((item, i) => {
                       const c = item.indexOf(': ');
                       return c > 0 && c <= 20
