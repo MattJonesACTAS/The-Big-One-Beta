@@ -9,7 +9,7 @@ import { registerSW } from 'virtual:pwa-register';
 import { APP_VERSION, LAST_SEEN_VERSION_KEY, RELEASE_NOTES, pendingReleaseNotes } from './releaseNotes';
 import { SHOW_BUILD_LABEL, ALWAYS_SHOW_WHATS_NEW } from './buildInfo';
 // The build of this delivery, shown beside the version number (first screen and About), so it is easy to tell which build a phone is running.
-const BUILD_LABEL = 'build 237';
+const BUILD_LABEL = 'build 240';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import { 
   CheckCircle2, 
@@ -2870,11 +2870,11 @@ export default function App() {
               {pendingNotes.map(note => (
                 <div key={note.version}>
                   <h3 className="text-lg font-bold text-neutral-900 mb-2 text-center">What's new in {note.version}</h3>
-                  <ul className="list-disc pl-5 space-y-2 text-neutral-700 text-[15px] leading-relaxed">
+                  <ul className="list-disc space-y-2 text-[15px] leading-relaxed" style={{ backgroundColor: '#f3f4f6', border: '1px solid #e5e7eb', borderRadius: '10px', padding: '12px 14px 12px 32px', color: '#555' }}>
                     {note.items.map((item, i) => {
                       const c = item.indexOf(': ');
                       return c > 0 && c <= 20
-                        ? <li key={i}><strong className="text-neutral-900">{item.slice(0, c + 1)}</strong>{item.slice(c + 1)}</li>
+                        ? <li key={i}><strong style={{ color: '#1a1a1a' }}>{item.slice(0, c + 1)}</strong>{item.slice(c + 1)}</li>
                         : <li key={i}>{item}</li>;
                     })}
                   </ul>
@@ -6472,8 +6472,6 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
   content.signs.forEach(s => { if (!s.value && !unk(s.key)) (inRosc && ['etco2', 'lactate'].includes(s.key) ? missing.vitals2 : missing.vitals).push(s.label); });
   if (!h.allergies) missing.allergies.push('Allergies');
   else if (h.allergies === 'Yes' && !h.allergiesOther.trim()) missing.allergies.push('What they are allergic to');
-  if (!h.background.trim() && !unk('history')) missing.allergies.push('Relevant medical history');
-  if (!h.medications.trim() && !unk('meds')) missing.otherinfo.push('Relevant medications');
   if (!airwayVal) missing.treatment.push('Airway');
   if (!accessDone) missing.treatment.push('Access');
   if (showPhea && !pheaVal) missing.treatment.push('PHEA');
@@ -6785,7 +6783,6 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
   const capFirst = (x: string) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
   const knownClauses: string[] = [];
   const unknownItems: string[] = [];
-  let blankUnknown = false;
   if (h.allergies === 'No' || h.allergies === 'NKA') knownClauses.push('they have no known allergies');
   else if (h.allergies === 'Yes') knownClauses.push(h.allergiesOther.trim() ? `they are allergic to ${h.allergiesOther.trim()}` : 'they have allergies (not specified)');
   else if (h.allergies === 'Unknown') unknownItems.push('allergies');
@@ -6793,16 +6790,16 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
     const hx = lines(h.background);
     knownClauses.push(hx.length === 1 ? `the only medical history we know of is ${hx[0]}` : `their medical history includes ${joinList(hx, 'and')}`);
   }
-  else { unknownItems.push('medical history'); if (!unk('history')) blankUnknown = true; }
+  else if (unk('history')) unknownItems.push('medical history');
   if (h.medications.trim()) knownClauses.push(`for medications we know they take ${joinList(lines(h.medications), 'and')}`);
-  else { unknownItems.push('medications'); if (!unk('meds')) blankUnknown = true; }
+  else if (unk('meds')) unknownItems.push('medications');
   const knownStr = knownClauses.join(', ');
   const unknownStr = unknownItems.length ? `we don't know their ${joinList(unknownItems, 'or')}` : '';
   const leadStr = knownStr ? capFirst(knownStr) : '';
   const tailStr = knownStr ? unknownStr : capFirst(unknownStr);
   const ambo: React.ReactNode[] = [
     ...(!h.allergies ? [<div key="a"><span className="text-amber-500" data-handover-missing-frag="Allergies ?">Allergies ?</span></div>] : []),
-    <div key="s">{leadStr}{leadStr && tailStr ? ', ' : ''}{tailStr && (blankUnknown ? <span className="text-amber-500" data-handover-missing-frag={tailStr}>{tailStr}</span> : tailStr)}.</div>,
+    ...((leadStr || tailStr) ? [<div key="s">{leadStr}{leadStr && tailStr ? ', ' : ''}{tailStr}.</div>] : []),
     ...(h.otherInfo.trim() ? [<div key="o">Other information: {lines(h.otherInfo).join(', ')}</div>] : []),
   ];
   // What happened before we arrived (the presenting complaint): read out second in a General handover, and in an arrest / ROSC handover whenever it has been written
@@ -7107,13 +7104,13 @@ function HandoverOverlay({ state, onField: onFieldRaw, onVital: onVitalRaw, onWe
         <HandoverPageCard>
           <HandoverChoice label="Allergies?" options={HANDOVER_ALLERGIES} value={h.allergies} onChange={v => onField('allergies', v)} />
           {h.allergies === 'Yes' && text('allergiesOther', 'What are they allergic to?', { state: h.allergiesOther.trim() ? 'done' : 'missing' })}
-          {text('background', 'Relevant medical history', { rows: 2, clearUnknown: 'history', state: (h.background.trim() || unk('history')) ? 'done' : 'missing',
+          {text('background', 'Relevant medical history', { rows: 2, clearUnknown: 'history', state: 'none', optional: true,
             footer: <HandoverUnknown label="Relevant medical history" on={unk('history')} onClick={() => { const on = !unk('history'); setUnk('history', on); if (on) onField('background', ''); }} /> })}
         </HandoverPageCard>
       );
       case 'otherinfo': return (
         <HandoverPageCard>
-          {text('medications', 'Relevant medications', { rows: 2, clearUnknown: 'meds', state: (h.medications.trim() || unk('meds')) ? 'done' : 'missing',
+          {text('medications', 'Relevant medications', { rows: 2, clearUnknown: 'meds', state: 'none', optional: true,
             footer: <HandoverUnknown label="Relevant medications" on={unk('meds')} onClick={() => { const on = !unk('meds'); setUnk('meds', on); if (on) onField('medications', ''); }} /> })}
           {text('otherInfo', 'Other information (optional)', { rows: 4, state: 'none', optional: true, ...(isChildPatient ? { placeholder: "e.g. Patient's father is in the family room / immunisations up to date" } : {}) })}
         </HandoverPageCard>
